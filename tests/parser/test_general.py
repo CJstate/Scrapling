@@ -175,6 +175,23 @@ class TestFindByClass:
         assert blank_class.find_all("div", class_="   ") == []
 
 
+class TestFindAllIterableTags:
+    def test_accepts_generic_iterables_of_tag_names(self):
+        page = Selector('<h1>Books</h1><p>In stock</p><h3>Book title</h3>')
+        fields = {'h1': 'category', 'h3': 'book'}
+        expected = ['Book title', 'Books']
+
+        assert sorted(node.text for node in page.find_all(fields.keys())) == expected
+        assert sorted(node.text for node in page.find_all(iter(fields))) == expected
+        assert sorted(node.text for node in page.find_all(name for name in fields)) == expected
+
+    def test_rejects_iterables_with_non_string_items(self):
+        page = Selector('<h1>Books</h1>')
+
+        with pytest.raises(TypeError, match='Nested Iterables are not accepted'):
+            page.find_all(iter(['h1', 2]))
+
+
 class TestFindByEscapedAttributes:
     def test_find_all_matches_values_needing_css_escapes(self):
         """Quotes and line breaks can't appear literally inside a CSS string, so they have to be escaped"""

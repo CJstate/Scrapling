@@ -1,4 +1,5 @@
 from pathlib import Path
+from collections.abc import Iterable as IterableABC
 from inspect import signature
 from urllib.parse import urljoin
 from difflib import SequenceMatcher
@@ -754,12 +755,6 @@ class Selector(SelectorsGeneration):
             if isinstance(arg, str):
                 tags.add(arg)
 
-            elif type(arg) in (list, tuple, set):
-                arg = cast(Iterable, arg)  # Type narrowing for type checkers like pyright
-                if not all(map(lambda x: isinstance(x, str), arg)):
-                    raise TypeError("Nested Iterables are not accepted, only iterables of tag names are accepted")
-                tags.update(set(arg))
-
             elif isinstance(arg, dict):
                 if not all([(isinstance(k, str) and isinstance(v, str)) for k, v in arg.items()]):
                     raise TypeError(
@@ -777,6 +772,12 @@ class Selector(SelectorsGeneration):
                     raise TypeError(
                         "Callable filter function must have at least one argument to take `Selector` objects."
                     )
+
+            elif isinstance(arg, IterableABC) and not isinstance(arg, (bytes, bytearray)):
+                tag_names = tuple(arg)
+                if not all(isinstance(tag_name, str) for tag_name in tag_names):
+                    raise TypeError("Nested Iterables are not accepted, only iterables of tag names are accepted")
+                tags.update(tag_names)
 
             else:
                 raise TypeError(f'Argument with type "{type(arg)}" is not accepted, please read the docs.')
